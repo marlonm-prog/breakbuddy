@@ -15,11 +15,14 @@ If it gets out, use **Settings > Start a new private room**.
 ## How it works
 Plain HTML, CSS and JavaScript with no build step. Each tap is published as an event to a
 private ntfy topic, and both phones replay those events in server order (`state.js`).
-ntfy.sh keeps events for 12 hours, after which the status goes back to free.
+Phones listen to ntfy.sh directly but send through `api/publish.js`, a small Vercel function,
+because ntfy.sh doesn't accept posts from other websites. ntfy.sh keeps events for 12 hours, after which the status goes back to free.
 
 ## Develop
 ```
-python3 -m http.server   # then open http://localhost:8000
+npx vercel dev   # a plain file server can't run api/publish.js
 npm test
 ```
 `vercel.json` holds the hosting settings. There is nothing to build.
+Pushing to `main` deploys. If ntfy.sh starts refusing messages with status 429, add an ntfy
+access token to the Vercel project as `NTFY_TOKEN`.

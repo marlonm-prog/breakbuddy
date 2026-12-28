@@ -85,9 +85,10 @@ function start(room, me) {
 
   // --- ntfy ---
   const signal = () => AbortSignal.timeout?.(10000);
+  // Sending goes through our own server (api/publish.js); ntfy.sh refuses web pages.
   async function post(body) {
-    const r = await fetch(NT, {method: 'POST', body: JSON.stringify(body), signal: signal()});
-    if (!r.ok) throw new Error('ntfy ' + r.status);
+    const r = await fetch('api/publish', {method: 'POST', body: JSON.stringify({room, by: me, ...body}), signal: signal()});
+    if (!r.ok) throw new Error('publish ' + r.status);
     return r.json();
   }
   function update(list) {
@@ -114,18 +115,17 @@ function start(room, me) {
   async function send(a, extra) {
     const n = newRoom().slice(0, 10);
     let failed;
-    try { add(await post({topic: stateTopic, message: JSON.stringify({a, by: me, n, ...extra})})); }
+    try { add(await post({a, n, ...extra})); }
     catch (e) { failed = e; }
     try { await refresh(); } catch (e) { if (failed) throw failed; }
     if (failed && !events.some(e => e.n === n)) throw failed;
   }
   // The status is already saved by now, so a failed alert gets its own message
   // and retry button and never looks like a failed tap.
-  async function alertThem(message, priority = 4) {
-    const body = {topic: alertTopic(them), title: 'Break Buddy', message, priority, click: HOME};
+  async function alertThem(alert) {
     failedAlert = null;
-    try { await post(body); }
-    catch { failedAlert = body; note(`Your status is saved, but ${THEM} didn't get an alert.`, true); }
+    try { await post({alert}); }
+    catch { failedAlert = alert; note(`Your status is saved, but ${THEM} didn't get an alert.`, true); }
   }
 
   // --- live connection ---
@@ -220,14 +220,13 @@ function start(room, me) {
       if (!state.who) await send('go');
       if (state.who !== me) { note(`${THEM} got there first.`); return; }
     }
-    await alertThem(`${ME} is in the restroom`);
+    await alertThem('out');
   }
   async function back() {
     await refresh();
     if (state.who !== me) { note('You were already marked as back.'); return; }
     await send('back');
-    const turn = state.next === them;
-    await alertThem(turn ? `${ME} is back. Your turn!` : `${ME} is back`, turn ? 5 : 4);
+    await alertThem(state.next === them ? 'turn' : 'back');
   }
   $('next').onclick = () => {
     const cancel = state.next === me;
@@ -236,7 +235,7 @@ function start(room, me) {
       await refresh();
       if (state.who === them) await send('next');
       if (state.next !== me) { note(`${THEM} just got back. It's free.`); return; }
-      await alertThem(`${ME} is next. Tap when you're back`, 3);
+      await alertThem('next');
     });
   };
   $('reset').onclick = () => {
@@ -244,12 +243,11 @@ function start(room, me) {
     act(async () => {
       await send('reset', {trip});
       if (state.trip) return; // a newer trip has started
-      await alertThem(`${ME} marked the restroom as free because you hadn't tapped back`, 3);
+      await alertThem('reset');
     });
   };
   $('retry').onclick = () => act(async () => {
-    const b = failedAlert;
-    await alertThem(b.message, b.priority);
+    await alertThem(failedAlert);
     if (!failedAlert) note(`${THEM} has been alerted.`);
   });
 

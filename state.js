@@ -9,7 +9,16 @@ export const NAMES = {marlon: 'Marlon', jackson: 'Jackson'};
 export const other = who => (who === 'marlon' ? 'jackson' : 'marlon');
 export const KEEP_MS = 12 * 3600 * 1000; // ntfy.sh forgets messages after 12 hours
 
-const ACTIONS = ['go', 'back', 'next', 'unnext', 'reset'];
+export const ACTIONS = ['go', 'back', 'next', 'unnext', 'reset'];
+
+// Alerts sent to the other person's phone
+export const ALERTS = {
+  out: {text: me => `${me} is in the restroom`, priority: 4},
+  back: {text: me => `${me} is back`, priority: 4},
+  turn: {text: me => `${me} is back. Your turn!`, priority: 5},
+  next: {text: me => `${me} is next. Tap when you're back`, priority: 3},
+  reset: {text: me => `${me} marked the restroom as free because you hadn't tapped back`, priority: 3}
+};
 
 // ntfy message -> event, or null if it isn't one of ours
 export function parseEvent(m) {
