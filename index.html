@@ -4,275 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Break Buddy</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#101010" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Break Buddy">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#f3f3ef;--ink:#141414;--mute:#6a6a66;--line:#dcdcd6;--free:#1c9b52;--busy:#d6362b;--pill:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#101010;--ink:#f3f3f3;--mute:#9a9a96;--line:#2a2a2a;--pill:#1c1c1c}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;
- padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px)}
-main{max-width:460px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:22px}
-button{font:inherit;color:inherit;cursor:pointer}
-[hidden]{display:none!important}
-</style>
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
 </head>
 <body>
 <main>
 
-<style>
-header{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--mute)}
-header b{color:var(--ink);font-weight:700}
-#conn{display:flex;align-items:center;gap:7px}
-#dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
-#dot.on{background:var(--free)}#dot.off{background:var(--busy)}
-</style>
-<header id="top" hidden><span>You're <b id="meName"></b> · <button id="swap" style="border:0;background:none;padding:0;color:var(--mute);text-decoration:underline;font-size:15px">switch</button></span><span id="conn"><span id="dot"></span><span id="connTxt">Connecting…</span></span></header>
+<header id="top" hidden>
+  <span>You're <b id="meName"></b></span>
+  <span id="conn"><span id="dot"></span><span id="connTxt">Connecting…</span></span>
+</header>
 
-<style>
-#app{width:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
-#light{width:min(78vw,340px);aspect-ratio:1;border-radius:50%;border:0;color:#fff;background:var(--free);
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px;text-align:center;
- box-shadow:0 0 0 10px color-mix(in srgb,var(--free) 18%,transparent),0 18px 50px color-mix(in srgb,var(--free) 35%,transparent);
- transition:background .25s,box-shadow .25s,transform .1s}
-#light.busy{background:var(--busy);box-shadow:0 0 0 10px color-mix(in srgb,var(--busy) 18%,transparent),0 18px 50px color-mix(in srgb,var(--busy) 35%,transparent)}
-#light:active:not(:disabled){transform:scale(.97)}
-#light:disabled{cursor:default}
-#light.wait{opacity:.7}
-#big{font-size:clamp(32px,10vw,46px);font-weight:800;line-height:1.05}
-#sub{font-size:16px;font-weight:500;opacity:.92}
-#timer{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.95}
-#next{min-height:52px;padding:0 26px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-weight:700;font-size:17px}
-#next.on{background:var(--ink);color:var(--bg)}
-#note{min-height:22px;margin:0;color:var(--mute);text-align:center;font-size:15px}
-#note.err,.err{color:var(--busy)}
-#reset{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:14px;min-height:44px}
-</style>
-<section id="app" hidden>
-  <button id="light" class="wait" disabled aria-live="polite">
-    <span id="big">…</span>
-    <span id="timer" hidden></span>
-    <span id="sub">Loading status</span>
-  </button>
-  <p id="note"></p>
-  <button id="next" hidden>I'm next</button>
-  <button id="reset" hidden>Forgot to tap back? Reset to free</button>
-</section>
-
-<style>
-details{width:100%;border-top:1px solid var(--line);padding-top:12px;color:var(--mute);font-size:15px}
-summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:32px}
-details ol{padding-left:20px;margin:8px 0}
-.topic{display:flex;gap:8px;align-items:center;margin:6px 0}
-.topic code{flex:1;background:var(--pill);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
-.topic button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
-</style>
-<details id="help" hidden>
-  <summary>Set up phone alerts</summary>
-  <ol>
-    <li>Install the free <b>ntfy</b> app from the App Store and allow notifications.</li>
-    <li>In ntfy, tap <b>+</b>, paste this topic, and leave the server as ntfy.sh:</li>
-  </ol>
-  <div class="topic"><code id="myTopic"></code><button id="copy">Copy</button></div>
-  <p>Alerts about your friend come in through ntfy, even when this page is closed.</p>
-</details>
-
-<style>
-#setup{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-#setup h1{font-size:40px;line-height:1.05;margin:0}
-#setup p{margin:0;color:var(--mute)}
-#setup input{font:inherit;font-size:17px;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pill);color:var(--ink)}
-.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.who button{min-height:54px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}
-</style>
 <section id="setup" hidden>
   <h1>Break Buddy</h1>
-  <p>Who's using this phone?</p>
-  <div class="who"><button data-me="marlon">I'm Marlon</button><button data-me="jackson">I'm Jackson</button></div>
+  <p id="setupLead">Know when the restroom's free, before you get up.</p>
+
+  <div id="stepStart" class="stack">
+    <button id="startNew" class="primary">Set up for the two of us</button>
+    <button id="haveLink" class="secondary">I was sent a link</button>
+  </div>
+
+  <form id="stepLink" class="stack" hidden>
+    <label for="linkInput">Paste your setup link</label>
+    <input id="linkInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="linkErr">
+    <p id="linkErr" class="err" role="alert"></p>
+    <button class="primary">Join</button>
+    <button type="button" class="plain" data-restart>Go back</button>
+  </form>
+
+  <div id="stepWho" class="stack" hidden>
+    <h2 id="whoQ">Who's using this phone?</h2>
+    <div class="who" role="group" aria-labelledby="whoQ">
+      <button class="primary" data-me="marlon">I'm Marlon</button>
+      <button class="primary" data-me="jackson">I'm Jackson</button>
+    </div>
+    <button type="button" class="plain" data-restart>Go back</button>
+  </div>
 </section>
 
+<section id="app" aria-label="Restroom status" hidden>
+  <h1 class="sr">Break Buddy</h1>
+  <div id="invite" class="card" hidden>
+    <p><b>Send <span class="them"></span> the link</b><br>It joins their phone to yours. Keep it between you two.</p>
+    <button class="primary" data-share>Send link</button>
+  </div>
+  <button id="light" class="wait" aria-disabled="true">
+    <span id="big">…</span>
+    <span id="timer" hidden></span>
+    <span id="sub">Checking the restroom</span>
+  </button>
+  <p id="say" class="sr" role="status"></p>
+  <p id="note" role="alert"></p>
+  <button id="retry" class="secondary" hidden></button>
+  <button id="next" class="secondary" hidden>I'm next</button>
+  <button id="reset" class="plain" hidden></button>
+</section>
+
+<div id="more" hidden>
+  <details>
+    <summary>Set up phone alerts</summary>
+    <ol>
+      <li>Install the free <b>ntfy</b> app from the App Store or Google Play, and allow notifications.</li>
+      <li>In ntfy, tap <b>+</b> and paste this topic. Leave the server as ntfy.sh.</li>
+    </ol>
+    <div class="topic"><code id="myTopic"></code><button id="copy" class="primary">Copy</button></div>
+    <a id="openNtfy" class="secondary" hidden>Open in ntfy</a>
+    <p>You'll hear from <span class="them"></span> even when this page is closed.</p>
+  </details>
+  <details>
+    <summary>Settings</summary>
+    <div class="stack">
+      <button class="secondary" data-share>Send <span class="them"></span> the link</button>
+      <button id="swap" class="secondary">Switch to <span class="them"></span></button>
+      <button id="fresh" class="secondary">Start a new private room</button>
+      <p>Use a new room if someone else got your link. You'll both need to set up alerts again.</p>
+    </div>
+  </details>
+</div>
+
 </main>
-<script>
-{
-const NT = 'https://ntfy.sh/';
-const NAMES = {marlon: 'Marlon', jackson: 'Jackson'};
-const STUCK_MIN = 15;
-const $ = id => document.getElementById(id);
-
-// --- who am I (picked once, remembered on this phone) ---
-const ROOM = 'mjroom7k2q';   // ntfy topics: mjroom7k2q-state, mjroom7k2q-marlon, mjroom7k2q-jackson
-let me = new URLSearchParams(location.hash.slice(1)).get('me');
-try { if (NAMES[me]) localStorage.setItem('rr-me', me); else me = localStorage.getItem('rr-me'); } catch (e) {}
-
-if (!NAMES[me]) {
-  $('setup').hidden = false;
-  document.querySelectorAll('.who button').forEach(b => b.addEventListener('click', () => {
-    me = b.dataset.me;
-    try { localStorage.setItem('rr-me', me); } catch (e) {}
-    $('setup').hidden = true;
-    start();
-  }));
-} else start();
-
-function start() {
-  const other = me === 'marlon' ? 'jackson' : 'marlon';
-  const ME = NAMES[me], THEM = NAMES[other];
-  const stateTopic = ROOM + '-state';
-  const alertTopic = n => ROOM + '-' + n;
-  let state = {who: null, since: 0, next: null, t: 0};
-  let ready = false, busy = false, es = null;
-
-  $('top').hidden = $('app').hidden = $('help').hidden = false;
-  $('meName').textContent = ME;
-  $('swap').addEventListener('click', () => { try { localStorage.removeItem('rr-me'); } catch (e) {} location.hash = ''; location.reload(); });
-  $('myTopic').textContent = alertTopic(me);
-
-  // --- ntfy ---
-  async function post(body) {
-    const r = await fetch(NT, {method: 'POST', body: JSON.stringify(body)});
-    if (!r.ok) throw new Error('ntfy ' + r.status);
-  }
-  const pushState = s => post({topic: stateTopic, message: JSON.stringify(s)});
-  const alertTo = (who, message, priority = 4) => post({topic: alertTopic(who), title: 'Break Buddy', message, priority});
-
-  function clean(s) {
-    if (!s || typeof s !== 'object') return null;
-    return {
-      who: NAMES[s.who] ? s.who : null,
-      since: Number(s.since) || 0,
-      next: NAMES[s.next] ? s.next : null,
-      t: Number(s.t) || 0
-    };
-  }
-  function apply(raw, force) {
-    const s = clean(raw);
-    if (!s) return;
-    if (!force && s.t < state.t) return;
-    state = s; render();
-  }
-  async function refresh() {
-    const r = await fetch(NT + stateTopic + '/json?poll=1&since=all');
-    if (!r.ok) throw new Error('ntfy ' + r.status);
-    const lines = (await r.text()).trim().split('\n').filter(Boolean);
-    let last = null;
-    for (const l of lines) { try { const m = JSON.parse(l); if (m.event === 'message') last = m; } catch (e) {} }
-    if (last) { try { apply(JSON.parse(last.message), true); } catch (e) {} }
-    else { state = {who: null, since: 0, next: null, t: 0}; render(); }
-    ready = true; render();
-  }
-  function listen() {
-    if (es) es.close();
-    es = new EventSource(NT + stateTopic + '/sse');
-    es.onopen = () => setConn(true);
-    es.onerror = () => setConn(false);
-    es.onmessage = e => {
-      try { const m = JSON.parse(e.data); if (m.event === 'message') apply(JSON.parse(m.message)); } catch (err) {}
-    };
-  }
-  function setConn(on) {
-    $('dot').className = on ? 'on' : 'off';
-    $('connTxt').textContent = on ? 'Live' : 'Reconnecting…';
-  }
-
-  // --- UI ---
-  function mmss(ms) {
-    const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
-    return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ':' + String(s % 60).padStart(2, '0');
-  }
-  function render() {
-    const s = state, mine = s.who === me, theirs = s.who === other;
-    const L = $('light');
-    L.classList.toggle('busy', !!s.who);
-    L.classList.toggle('wait', !ready || busy);
-    L.disabled = !ready || busy || theirs;
-    let big, sub;
-    if (!ready) { big = '…'; sub = 'Loading status'; }
-    else if (!s.who) { big = 'Free'; sub = s.next === other ? THEM + ' called next' : s.next === me ? 'Your turn. Tap when you go' : 'Tap when you go'; }
-    else if (mine) { big = 'You\'re out'; sub = 'Tap when you\'re back'; }
-    else { big = THEM + '\'s out'; sub = s.next === me ? 'You\'re next' : 'Hold tight'; }
-    $('big').textContent = big;
-    $('sub').textContent = sub;
-    $('next').hidden = !ready || !theirs;
-    $('next').classList.toggle('on', s.next === me);
-    $('next').textContent = s.next === me ? 'You\'re next · tap to cancel' : 'I\'m next';
-    $('next').disabled = busy;
-    tick();
-  }
-  function tick() {
-    const s = state, T = $('timer');
-    T.hidden = !s.who || !s.since;
-    if (!T.hidden) T.textContent = mmss(Date.now() - s.since);
-    $('reset').hidden = !(ready && s.who === other && s.since && Date.now() - s.since > STUCK_MIN * 60000);
-  }
-  function note(msg, err) { $('note').textContent = msg || ''; $('note').className = err ? 'err' : ''; }
-
-  async function act(fn) {
-    if (busy) return;
-    busy = true; note(''); render();
-    try { await fn(); }
-    catch (e) { note('Couldn\'t reach the server. Check your signal and try again.', true); }
-    finally { busy = false; render(); }
-  }
-
-  // main button: go / back
-  $('light').addEventListener('click', () => act(async () => {
-    await refresh();                       // make sure nobody beat us to it
-    const s = state, now = Date.now();
-    if (s.who === other) { note(THEM + ' just went.'); return; }
-    if (!s.who) {
-      const ns = {who: me, since: now, next: s.next === me ? null : s.next, t: now};
-      await pushState(ns); apply(ns);
-      await alertTo(other, ME + ' is in the restroom');
-    } else {
-      const theyreNext = s.next === other;
-      const ns = {who: null, since: 0, next: theyreNext ? other : null, t: now};
-      await pushState(ns); apply(ns);
-      await alertTo(other, theyreNext ? ME + ' is back. Your turn!' : ME + ' is back', theyreNext ? 5 : 4);
-    }
-  }));
-
-  // dibs
-  $('next').addEventListener('click', () => act(async () => {
-    const now = Date.now();
-    const ns = {...state, next: state.next === me ? null : me, t: now};
-    await pushState(ns); apply(ns);
-  }));
-
-  // stuck reset
-  $('reset').addEventListener('click', () => act(async () => {
-    const now = Date.now();
-    const ns = {who: null, since: 0, next: null, t: now};
-    await pushState(ns); apply(ns);
-    await alertTo(other, ME + ' reset the restroom to free (you forgot to tap back)', 3);
-  }));
-
-  $('copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(alertTopic(me)); $('copy').textContent = 'Copied'; }
-    catch (e) { $('copy').textContent = 'Hold to copy'; }
-    setTimeout(() => $('copy').textContent = 'Copy', 1600);
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      refresh().catch(() => setConn(false));
-      if (!es || es.readyState === 2) listen();
-    }
-  });
-
-  setInterval(tick, 1000);
-  render();
-  refresh().catch(() => { setConn(false); note('Couldn\'t reach the server. Retrying…', true); setTimeout(() => refresh().then(() => note('')).catch(() => {}), 3000); });
-  listen();
-}
-}
-</script>
 </body>
 </html>
